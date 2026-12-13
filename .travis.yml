@@ -1,13 +1,22 @@
 language: go
 
 go:
-  - 1.6
-  - 1.7
+  - 1.6.4
+  - 1.7.6
   - 1.8
-  - tip
+  - 1.11
+
+# Travis no longer clones into GOPATH, and pre-modules Go (1.6-1.8) cannot
+# `go get` a directory outside it; run the build from its canonical import path.
+install:
+  - mkdir -p "$GOPATH/src/github.com/Masterminds"
+  - cp -a "$TRAVIS_BUILD_DIR" "$GOPATH/src/github.com/Masterminds/goutils"
+  - cd "$GOPATH/src/github.com/Masterminds/goutils"
+  - go get -v -t ./...
 
 script:
-  - go test -v
+  - bash -o pipefail -c 'go test -v 2>&1 | tee "$HOME/gotest.log"'
+  - echo "Test summary - passed $(grep -c -- '--- PASS' "$HOME/gotest.log"), failed $(grep -c -- '--- FAIL' "$HOME/gotest.log"), skipped $(grep -c -- '--- SKIP' "$HOME/gotest.log")"
 
 notifications:
   webhooks:
